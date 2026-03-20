@@ -1,193 +1,97 @@
 Forked from: https://github.com/afdaniele/rtsp-ros-driver
-Modified for MRS_UAV_System
+Modified for MRS_UAV_System (ROS2 port)
 
-# rtsp_ros_driver
+# rtsp_to_ros2
 
-This ROS package contains a driver node that reads frames from an RTSP video stream (e.g., IP Camera) and publishes them out as [sensor_msgs/Image](http://docs.ros.org/api/sensor_msgs/html/msg/Image.html) ROS messages.
+A ROS2 package that reads frames from an RTSP video stream (e.g., IP Camera) and publishes them as [sensor_msgs/Image](https://docs.ros2.org/latest/api/sensor_msgs/msg/Image.html) ROS2 messages.
 
+## Dependencies
 
-# Configuration
+- `rclpy`
+- `sensor_msgs`
+- `cv_bridge`
+- `python3-opencv`
+- `python3-yaml`
 
-`rtsp_ros_driver` implements the ROS [camera_info_manager](http://wiki.ros.org/camera_info_manager_py) interface.
-This means that the driver node can seamlessly handle camera calibration files. `rtsp_ros_driver` stores camera
-calibration files in the directory `$ROS_HOME/camera_info/`. Export the environment variable `$ROS_HOME` to point to
-your `catkin_ws` directory.
+## Installation
 
+Clone into your ROS2 workspace and build:
+
+```bash
+cd ~/ros2_ws/src
+git clone <repo_url> -b ros2
+cd ~/ros2_ws
+colcon build --packages-select rtsp_to_ros2
+source install/setup.bash
 ```
- export ROS_HOME=<path_to_your_catkin_ws>
+
+## Configuration
+
+`rtsp_to_ros2` implements a camera info manager that can handle camera calibration files. Calibration files are stored in `$ROS_HOME/camera_info/` (defaults to `~/.ros/camera_info/`).
+
+## Usage
+
+### Default launch (with authentication)
+
+```bash
+ros2 launch rtsp_to_ros2 default.launch.py hostname:=<IP> username:=<user> password:=<pass> stream:=<stream_name>
 ```
 
+### SIYI A8 camera
 
-# Tutorial
-
-You can launch the `rtsp_ros_driver` main node by running:
-
-```
-roslaunch rtsp_ros_driver rtsp_camera.launch <arguments>
+```bash
+ros2 launch rtsp_to_ros2 siyi_a8.launch.py
 ```
 
+This uses preconfigured defaults for the SIYI A8 (`192.168.144.25:8554/main.264`). It also supports a `uav_name` argument (defaults to `$UAV_NAME` env variable) for namespacing.
 
-# Launch files
+## Launch Arguments
 
-## rtsp_camera.launch
-Launches the main node of the package (i.e., `rtsp_driver_node`). Unlike the `rtsp_driver_node` node, this launch file allows us to specify hostname, username, password, and other parameters about the camera separately. These parameters will be combined into a standard URL format and sent to the `rtsp_driver_node` node.
+### default.launch.py
 
-### Subscribed topics
-None.
+| Argument | Type | Default | Description |
+|---|---|---|---|
+| `hostname` | string | *required* | Hostname or IP of the RTSP camera |
+| `username` | string | *required* | Username for the RTSP camera |
+| `password` | string | *required* | Password for the RTSP camera |
+| `stream` | string | *required* | Name of the video stream |
+| `port` | int | `554` | Port of the RTSP camera |
+| `camera_name` | string | `rtsp_camera` | Namespace of the camera |
+| `camera_frame` | string | `rtsp_camera_link` | Name of the camera reference frame |
+| `image_raw_topic` | string | `image_raw` | Output image topic name |
+| `camera_info_topic` | string | `camera_info` | Output camera info topic name |
 
-### Published topics
-Identical to the `rtsp_driver_node` node (see below).
+### siyi_a8.launch.py
 
-### Arguments
+| Argument | Type | Default | Description |
+|---|---|---|---|
+| `uav_name` | string | `$UAV_NAME` | UAV namespace |
+| `hostname` | string | `192.168.144.25` | Camera IP |
+| `port` | int | `8554` | Camera port |
+| `stream` | string | `main.264` | Stream name |
+| `camera_name` | string | `siyi_a8` | Namespace of the camera |
+| `camera_frame` | string | `rtsp_camera_link` | Camera reference frame |
+| `image_raw_topic` | string | `image_raw` | Output image topic name |
+| `camera_info_topic` | string | `camera_info` | Output camera info topic name |
 
-#### Mandatory arguments
+## Node: rtsp_to_ros2_node
 
-_hostname_
-  &nbsp;&nbsp;
-  (`string`)
-<br/>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
-    Hostname or IP of the RTSP camera.
-    <br/> 
+### Published Topics
 
-_username_
-  &nbsp;&nbsp;
-  (`string`)
-<br/>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
-    Username for the RTSP camera.
-    <br/>     
-
-_password_
-  &nbsp;&nbsp;
-  (`string`)
-<br/>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
-    Password for the RTSP camera.
-    <br/>    
-
-_stream_
-  &nbsp;&nbsp;
-  (`string`)
-<br/>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
-    Name of the video stream published by the RTSP camera.
-    <br/>    
-    
-
-#### Optional arguments
-
-_camera\_name_
-  &nbsp;&nbsp;
-  (`string`, default: _rtsp\_camera_)
-<br/>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
-    Namespace of the camera.
-    <br/>
-
-_camera\_frame_
-  &nbsp;&nbsp;
-  (`string`, default: _rtsp\_camera\_link_)
-<br/>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
-    Name of the camera reference frame.
-    <br/>
-
-_image\_raw\_topic_
-  &nbsp;&nbsp;
-  (`string`, default: _~image\_raw_)
-<br/>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
-    Name of the output image topic.
-    <br/> 
-
-_camera\_info\_topic_
-  &nbsp;&nbsp;
-  (`string`, default: _~camera\_info_)
-<br/>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
-    Name of the output camera info topic.
-    <br/> 
-
-_port_
-  &nbsp;&nbsp;
-  (`int`, default: _554_)
-<br/>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
-    Port of the RTSP camera.
-    <br/>
-
-    
-
-# Nodes
-
-## rtsp_driver_node
-Main node of the package, it is responsible for reading frames from the given RTSP video stream source and publishing them out as [sensor_msgs/Image](http://docs.ros.org/api/sensor_msgs/html/msg/Image.html) ROS messages.
-
-### Subscribed topics
-None.
-
-### Published topics
-
-_/<camera\_name>/<image\_raw\_topic>_
-  &nbsp;&nbsp;
-  ([sensor_msgs/Image](http://docs.ros.org/api/sensor_msgs/html/msg/Image.html))
-<br/>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
-    Raw image stream from the camera.
-    <br/>
-    
-_/<camera\_name>/<camera\_info\_topic>_
-  &nbsp;&nbsp;
-  ([sensor_msgs/CameraInfo](http://docs.ros.org/api/sensor_msgs/html/msg/CameraInfo.html))
-<br/>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
-    Camera metadata.
-    <br/>
+| Topic | Type | Description |
+|---|---|---|
+| `<camera_name>/image_raw` | `sensor_msgs/msg/Image` | Raw image stream |
+| `<camera_name>/camera_info` | `sensor_msgs/msg/CameraInfo` | Camera metadata |
 
 ### Parameters
 
-#### Mandatory parameters
-
-~_rtsp\_resource_
-  &nbsp;&nbsp;
-  (`string`)
-<br/>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
-    RTSP URL to the camera string.
-    <br/>
-
-
-#### Optional parameters
-
-~_camera\_name_
-  &nbsp;&nbsp;
-  (`string`, default: _rtsp\_camera_)
-<br/>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
-    Namespace of the camera.
-    <br/>
-
-~_camera\_frame_
-  &nbsp;&nbsp;
-  (`string`, default: _rtsp\_camera\_link_)
-<br/>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
-    Name of the camera reference frame.
-    <br/>
-
-~_image\_raw\_topic_
-  &nbsp;&nbsp;
-  (`string`, default: _~image\_raw_)
-<br/>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
-    Name of the output image topic.
-    <br/> 
-
-~_camera\_info\_topic_
-  &nbsp;&nbsp;
-  (`string`, default: _~camera\_info_)
-<br/>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
-    Name of the output camera info topic.
-    <br/> 
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `rtsp_resource` | string | *required* | Full RTSP URL |
+| `camera_name` | string | `rtsp_camera` | Namespace of the camera |
+| `camera_frame` | string | `rtsp_camera_link` | Camera reference frame |
+| `image_raw_topic` | string | `image_raw` | Output image topic name |
+| `camera_info_topic` | string | `camera_info` | Output camera info topic name |
+| `verbose` | bool | `false` | Print streaming frequency |
+| `async_info_publisher` | bool | `false` | Publish camera info on a separate timer |
+| `async_info_publisher_freq` | float | `30.0` | Frequency (Hz) for async camera info publishing |
